@@ -1,6 +1,6 @@
 <component name="ArtifactManager">
   <artifact type="jar" build-on-make="true" name="obf">
-    <output-path>$PROJECT_DIR$/out/artefacts</output-path>
+    <output-path>$PROJECT_DIR$/heroes/jars</output-path>
     <root id="archive" name="obf.jar">
       <element id="module-output" name="heroes_student_task" />
     </root>

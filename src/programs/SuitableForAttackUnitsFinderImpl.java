@@ -4,7 +4,9 @@ import com.battle.heroes.army.Unit;
 import com.battle.heroes.army.programs.SuitableForAttackUnitsFinder;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class SuitableForAttackUnitsFinderImpl implements SuitableForAttackUnitsFinder {
 
@@ -15,9 +17,22 @@ public class SuitableForAttackUnitsFinderImpl implements SuitableForAttackUnitsF
     ) {
 
         List<Unit> suitableUnits = new ArrayList<>();
+        List<Set<Integer>> occupiedYByRow = new ArrayList<>();
 
         int startRow = isLeftArmyTarget ? 2 : 0;
         int direction = isLeftArmyTarget ? -1 : 1;
+
+        for (List<Unit> row : unitsByRow) {
+            Set<Integer> occupiedY = new HashSet<>();
+
+            for (Unit unit : row) {
+                if (unit != null && unit.isAlive()) {
+                    occupiedY.add(unit.getyCoordinate());
+                }
+            }
+
+            occupiedYByRow.add(occupiedY);
+        }
 
         for (int i = 0; i < unitsByRow.size(); i++) {
 
@@ -40,12 +55,9 @@ public class SuitableForAttackUnitsFinderImpl implements SuitableForAttackUnitsF
                     continue;
                 }
 
-                boolean hasBlockingUnit = unitsByRow.get(adjacentRow).stream()
-                        .anyMatch(enemy ->
-                                enemy != null
-                                        && enemy.isAlive()
-                                        && enemy.getyCoordinate() == unit.getyCoordinate()
-                        );
+                boolean hasBlockingUnit = occupiedYByRow
+                        .get(adjacentRow)
+                        .contains(unit.getyCoordinate());
 
                 if (!hasBlockingUnit) {
                     suitableUnits.add(unit);

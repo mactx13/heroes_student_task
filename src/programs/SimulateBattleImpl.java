@@ -1,4 +1,3 @@
-
 package programs;
 
 import com.battle.heroes.army.Army;
@@ -7,8 +6,9 @@ import com.battle.heroes.army.programs.PrintBattleLog;
 import com.battle.heroes.army.programs.SimulateBattle;
 
 import java.util.Comparator;
-import java.util.List;
+import java.util.HashSet;
 import java.util.PriorityQueue;
+import java.util.Set;
 
 public class SimulateBattleImpl implements SimulateBattle {
 
@@ -20,79 +20,108 @@ public class SimulateBattleImpl implements SimulateBattle {
 
         int round = 0;
 
-        while (true) {
+        while (countAlive(playerArmy) > 0
+                && countAlive(computerArmy) > 0) {
 
-            List<Unit> playerUnits = playerArmy.getUnits().stream()
-                    .filter(Unit::isAlive)
-                    .toList();
+            Set<Unit> playerActed = new HashSet<>();
+            Set<Unit> computerActed = new HashSet<>();
 
-            List<Unit> computerUnits = computerArmy.getUnits().stream()
-                    .filter(Unit::isAlive)
-                    .toList();
+            boolean attackPerformed = false;
+            boolean playerTurn = true;
 
-            if (playerUnits.isEmpty() || computerUnits.isEmpty()) {
-                break;
+            while (true) {
+
+                PriorityQueue<Unit> playerQueue =
+                        createQueue(playerArmy, playerActed);
+
+                PriorityQueue<Unit> computerQueue =
+                        createQueue(computerArmy, computerActed);
+
+                if (playerQueue.isEmpty() && computerQueue.isEmpty()) {
+                    break;
+                }
+
+                if (countAlive(playerArmy) == 0
+                        || countAlive(computerArmy) == 0) {
+                    break;
+                }
+
+                Unit unit = null;
+
+                if (playerTurn && !playerQueue.isEmpty()) {
+                    unit = playerQueue.poll();
+                    playerActed.add(unit);
+                } else if (!playerTurn && !computerQueue.isEmpty()) {
+                    unit = computerQueue.poll();
+                    computerActed.add(unit);
+                } else if (!playerQueue.isEmpty()) {
+                    unit = playerQueue.poll();
+                    playerActed.add(unit);
+                } else if (!computerQueue.isEmpty()) {
+                    unit = computerQueue.poll();
+                    computerActed.add(unit);
+                }
+
+                if (unit != null && unit.isAlive()) {
+                    Unit target = unitAttack(unit);
+
+                    if (target != null) {
+                        attackPerformed = true;
+                    }
+                }
+
+                playerTurn = !playerTurn;
             }
 
-            PriorityQueue<Unit> playerQueue = new PriorityQueue<>(
-                    Comparator.comparingInt(Unit::getBaseAttack).reversed()
-            );
-
-            PriorityQueue<Unit> computerQueue = new PriorityQueue<>(
-                    Comparator.comparingInt(Unit::getBaseAttack).reversed()
-            );
-
-            playerQueue.addAll(playerUnits.stream()
-                    .filter(unit -> unit.getProgram() != null)
-                    .toList());
-
-            computerQueue.addAll(computerUnits.stream()
-                    .filter(unit -> unit.getProgram() != null)
-                    .toList());
-
-            while (!playerQueue.isEmpty() || !computerQueue.isEmpty()) {
-
-                if (!playerQueue.isEmpty()) {
-                    Unit unit = playerQueue.poll();
-
-                    if (unit.isAlive() && computerArmy.getUnits().stream()
-                            .anyMatch(Unit::isAlive)) {
-                        unitAttack(unit);
-                    }
-                }
-
-                if (!computerQueue.isEmpty()) {
-                    Unit unit = computerQueue.poll();
-
-                    if (unit.isAlive() && playerArmy.getUnits().stream()
-                            .anyMatch(Unit::isAlive)) {
-                        unitAttack(unit);
-                    }
-                }
+            if (!attackPerformed) {
+                System.out.println("No available targets. Battle is over!");
+                break;
             }
 
             round++;
 
-            playerUnits = playerArmy.getUnits().stream()
-                    .filter(Unit::isAlive)
-                    .toList();
-
-            computerUnits = computerArmy.getUnits().stream()
-                    .filter(Unit::isAlive)
-                    .toList();
+            int playerAlive = countAlive(playerArmy);
+            int computerAlive = countAlive(computerArmy);
 
             System.out.println();
             System.out.println("Round " + round + " is over!");
-            System.out.println("Player army has " + playerUnits.size() + " units");
-            System.out.println("Computer army has " + computerUnits.size() + " units");
+            System.out.println("Player army has " + playerAlive + " units");
+            System.out.println("Computer army has " + computerAlive + " units");
             System.out.println();
         }
 
         System.out.println("Battle is over!");
     }
 
-    private void unitAttack(Unit unit) throws InterruptedException {
+    private PriorityQueue<Unit> createQueue(
+            Army army,
+            Set<Unit> acted
+    ) {
+
+        PriorityQueue<Unit> queue = new PriorityQueue<>(
+                Comparator.comparingInt(Unit::getBaseAttack).reversed()
+        );
+
+        for (Unit unit : army.getUnits()) {
+            if (unit.isAlive()
+                    && unit.getProgram() != null
+                    && !acted.contains(unit)) {
+                queue.add(unit);
+            }
+        }
+
+        return queue;
+    }
+
+    private int countAlive(Army army) {
+        return (int) army.getUnits().stream()
+                .filter(Unit::isAlive)
+                .count();
+    }
+
+    private Unit unitAttack(Unit unit) throws InterruptedException {
         Unit target = unit.getProgram().attack();
         printBattleLog.printBattleLog(unit, target);
+        return target;
     }
 }
