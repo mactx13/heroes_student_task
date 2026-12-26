@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="obf_old">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/libs/obf_old.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
